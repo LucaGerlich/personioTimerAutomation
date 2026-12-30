@@ -1,6 +1,6 @@
 # Personio Document Download — Design
 
-Status: approved and implemented
+Status: implemented, unit-tested, not yet run against a live Personio account
 Date: 2026-12-16
 
 ## Intent
