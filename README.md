@@ -149,6 +149,8 @@ openssl rand -hex 32
 | `BREAK_START_HOUR` | Break/resume window begin (24h) | `12` |
 | `BREAK_END_HOUR` | Break/resume window end (24h) | `14` |
 | `TIMEZONE` | Timezone for all time checks | `Europe/Berlin` |
+| `STORAGE_PATH` | Browser profile, screenshots, documents | `/app/storage` |
+| `DOCUMENTS_PATH` | Target folder for the document backup | `<STORAGE_PATH>/documents` |
 
 ### 2. Docker Compose with Caddy
 
@@ -331,6 +333,7 @@ Running locally needs Node.js >= 22.18: Node runs the `.ts` sources directly (ty
 | `npm run start-timer break` | Test break automation directly |
 | `npm run start-timer resume` | Test resume automation directly |
 | `npm run start-timer stop` | Test stop automation directly |
+| `npm run download-documents` | Back up all your Personio documents |
 
 Docker equivalents:
 
@@ -340,7 +343,47 @@ docker compose logs -f                                            # View logs
 docker compose run -it personio-timer npm run login               # Login
 docker compose exec personio-timer npm run start-timer            # Test start
 docker compose exec personio-timer npm run start-timer break      # Test break
+docker compose exec -T personio-timer npm run download-documents  # Back up documents
 ```
+
+---
+
+## Document Backup
+
+`npm run download-documents` downloads every document from your own Personio profile (contracts, payslips, certificates, ...) into one folder per category:
+
+```
+<DOCUMENTS_PATH>/<Category>/<date>_<name>_<id>.<ext>
+```
+
+- Files that already exist are skipped, so you can run it again at any time. Nothing is ever deleted or overwritten.
+- Only real files are saved. If the session expired and Personio answers with its login page, the document is reported as failed.
+- The exit code is `1` if any document failed. Run the command again to retry only the missing ones.
+
+It uses the same internal endpoints as the Personio web app. They are undocumented, so if Personio changes them the command stops with `Personio's document API changed` before downloading anything.
+
+### Run It Locally
+
+Set `STORAGE_PATH=./storage/local` in `.env`, then:
+
+```bash
+npm ci
+npx playwright install chromium
+npm run login
+npm run download-documents
+```
+
+### Run It on a Schedule
+
+On the server, add a cron job (`crontab -e`), for example every Sunday at 03:00:
+
+```
+0 3 * * 0 cd /opt/apps/personioTimerAutomation && docker compose exec -T personio-timer npm run download-documents
+```
+
+The files land in `./storage/documents`. Run it at night: the browser profile can only be used by one process at a time, so it must not overlap with a timer trigger.
+
+> The backup contains sensitive personal data. `storage/` is ignored by git, keep it that way if you choose another folder.
 
 ---
 

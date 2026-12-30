@@ -55,4 +55,5 @@ export interface AppConfig {
 	storagePath: string
 	browserProfilePath: string
 	screenshotPath: string
+	documentsPath: string
 }

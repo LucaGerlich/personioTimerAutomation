@@ -43,6 +43,7 @@ export function loadConfig(): AppConfig {
 	const storagePath = optionalEnv('STORAGE_PATH', '/app/storage')
 	const browserProfilePath = `${storagePath}/personio-browser-profile`
 	const screenshotPath = `${storagePath}/screenshots`
+	const documentsPath = optionalEnv('DOCUMENTS_PATH', `${storagePath}/documents`)
 
 	return {
 		port,
@@ -60,5 +61,6 @@ export function loadConfig(): AppConfig {
 		storagePath,
 		browserProfilePath,
 		screenshotPath,
+		documentsPath,
 	}
 }
