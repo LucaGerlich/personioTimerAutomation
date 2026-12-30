@@ -375,7 +375,7 @@ npm run download-documents
 
 ### Run It on a Schedule
 
-On the server, add a cron job (`crontab -e`), for example every Sunday at 03:00:
+On the server, rebuild the container once so it contains the command (`docker compose up -d --build`), and leave `DOCUMENTS_PATH` unset: other paths are inside the container and get lost when it is recreated. Then add a cron job (`crontab -e`), for example every Sunday at 03:00:
 
 ```
 0 3 * * 0 cd /opt/apps/personioTimerAutomation && docker compose exec -T personio-timer npm run download-documents
