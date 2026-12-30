@@ -8,6 +8,7 @@ const UNKNOWN_CATEGORY = 'Ohne Kategorie'
 const EMPTY_NAME = 'unbenannt'
 const FALLBACK_EXTENSION = 'bin'
 const MAX_SEGMENT_LENGTH = 120
+const PERSONIO_HOST = /\.personio\.(com|de)$/
 
 /** One entry of Personio's document list, reduced to what the backup needs */
 export interface PersonioDocument {
@@ -128,6 +129,13 @@ export function isRealFile(fileType: string, contentType: string, body: Buffer):
 	return !contentType.includes('text/html')
 }
 
+/** Download links come from an API response, so only follow them to Personio itself. */
+export function isPersonioUrl(url: string): boolean {
+	if (!URL.canParse(url)) return false
+	const { protocol, hostname } = new URL(url)
+	return protocol === 'https:' && PERSONIO_HOST.test(hostname)
+}
+
 /**
  * Saves one document unless it is already on disk.
  * Never rejects: a single broken document must not stop the backup of the others.
@@ -143,6 +151,8 @@ export async function saveDocument(
 		const target = buildDocumentPath(root, categoryName, doc)
 		if (existsSync(target)) return { name, status: 'existing' }
 		if (!doc.ready) return { name, status: 'pending', reason: 'Virus scan not finished or not passed.' }
+
+		if (!isPersonioUrl(doc.downloadLink)) return { name, status: 'failed', reason: 'Download link does not point to Personio.' }
 
 		const { status, contentType, body } = await download(doc.downloadLink)
 		if (status !== 200) return { name, status: 'failed', reason: `HTTP ${status}` }

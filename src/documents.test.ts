@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import {
 	buildDocumentPath,
+	isPersonioUrl,
 	isRealFile,
 	parseCategories,
 	parseDocuments,
@@ -101,6 +102,14 @@ test('isRealFile rejects html served as a document', () => {
 	assert.equal(isRealFile('ics', 'text/calendar', Buffer.alloc(0)), false)
 })
 
+test('isPersonioUrl only accepts https links to Personio', () => {
+	assert.equal(isPersonioUrl('https://example.app.personio.com/documents/download/1/a.pdf'), true)
+	assert.equal(isPersonioUrl('https://example.personio.de/api/v2/payroll/1/payslips/2?title=x'), true)
+	for (const url of ['http://example.personio.de/a', 'https://personio.de.evil.test/a', 'https://evilpersonio.com/a', 'https://a.personio.com@evil.test/a', 'http://169.254.169.254/', 'file:///etc/passwd', 'nope']) {
+		assert.equal(isPersonioUrl(url), false, url)
+	}
+})
+
 test('saveDocument saves once, skips existing files and never keeps a login page', async () => {
 	const root = mkdtempSync(join(tmpdir(), 'personio-documents-'))
 	try {
@@ -116,6 +125,8 @@ test('saveDocument saves once, skips existing files and never keeps a login page
 		assert.equal((await saveDocument(root, 'B', doc(), loginPage)).status, 'failed')
 		assert.equal((await saveDocument(root, 'B', doc(), unreachable)).status, 'failed')
 		assert.equal((await saveDocument(root, 'B', doc({ ready: false }), unreachable)).status, 'pending')
+		const foreign = await saveDocument(root, 'B', doc({ downloadLink: 'https://evil.test/a.pdf' }), pdf)
+		assert.equal(foreign.status, 'failed')
 		assert.equal(existsSync(join(root, 'B')), false)
 	} finally {
 		rmSync(root, { recursive: true, force: true })
